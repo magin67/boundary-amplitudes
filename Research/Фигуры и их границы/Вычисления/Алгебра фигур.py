@@ -86,6 +86,15 @@ def check_parcel_coverage():
     base = village + road + west
     assert vertex_data(base + east, axes) == {}
 
+    z1, z2, z3 = sp.symbols("z1 z2 z3")
+    labelled = [(weight, vertices) for weight, parcel in [(z1, west), (z2, east), (z3, road)]
+                for _, vertices in parcel]
+    amplitudes = vertex_data(labelled, axes)
+    s, t = axes
+    assert sp.cancel(amplitudes[v([30, 10])] - (z2 - z1) / (s*t)) == 0
+    weighted_area = sum(value * axes.dot(point)**2 for point, value in amplitudes.items()) / 2
+    assert sp.cancel(weighted_area - (1200*z1 + 1200*z2 + 600*z3)) == 0
+
     shifted_east = quadrilateral([(28, 10), (60, 10), (60, 50), (32, 50)])
     residual = vertex_data(base + shifted_east, axes)
     overlap = list(map(v, [(28, 10), (30, 10), (30, 30)]))
