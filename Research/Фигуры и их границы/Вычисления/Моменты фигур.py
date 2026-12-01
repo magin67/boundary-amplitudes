@@ -52,6 +52,25 @@ def check_signed_intervals():
     assert integral_from_vertices(data, scale, 1) == -1
 
 
+def check_nonuniform_rods():
+    x = sp.Symbol("x", real=True)
+    scale = V([1])
+    half = sp.Rational(1, 2)
+    for distance, inertia in [(1, sp.Rational(121, 6)), (2, sp.Rational(157, 6))]:
+        interfaces = [-3, -distance-half, -distance+half, distance-half, distance+half, 3]
+        # Базовый материал и две добавки к его плотности на участках вкладышей.
+        layers = [(1, [V([-3]), V([3])])]
+        for center in (-distance, distance):
+            layers.append((1, [V([center-half]), V([center+half])]))
+        data = vertex_data(layers, scale)
+        assert [data[V([point])] for point in interfaces] == [1, 1, -1, 1, -1, -1]
+        # Независимый интеграл по пяти участкам с их фактической плотностью.
+        for degree, expected in enumerate([8, 0, inertia]):
+            direct = sum(density * sp.integrate(x**degree, (x, left, right))
+                         for left, right, density in zip(interfaces, interfaces[1:], [1, 2, 1, 2, 1]))
+            assert integral_from_vertices(data, scale, degree) == direct == expected
+
+
 def check_grid_rectangle():
     s, t = sp.symbols("s t")
     a, b, c, d = sp.symbols("a b c d", real=True)
@@ -86,6 +105,7 @@ if __name__ == "__main__":
     check_triangle()
     check_tetrahedron()
     check_signed_intervals()
+    check_nonuniform_rods()
     check_grid_rectangle()
     check_regular_polygons()
-    print("Проверены треугольник, тетраэдр, прямоугольник, знакопеременная высота и четыре правильных многоугольника.")
+    print("Проверены треугольник, тетраэдр, два неоднородных стержня, прямоугольник, знакопеременная высота и четыре правильных многоугольника.")
