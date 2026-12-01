@@ -71,6 +71,30 @@ def check_triangles():
         assert sp.cancel(total - union.get(point, 0) - common.get(point, 0)) == 0
 
 
+def check_parcel_coverage():
+    v = sp.ImmutableMatrix
+    axes = v(sp.symbols("s t"))
+
+    def quadrilateral(points, height=1):
+        a, b, c, d = map(v, points)
+        return [(height, [a, b, c]), (height, [a, c, d])]
+
+    village = quadrilateral([(0, 0), (60, 0), (60, 50), (0, 50)], height=-1)
+    road = quadrilateral([(0, 0), (60, 0), (60, 10), (0, 10)])
+    west = quadrilateral([(0, 10), (30, 10), (30, 50), (0, 50)])
+    east = quadrilateral([(30, 10), (60, 10), (60, 50), (30, 50)])
+    base = village + road + west
+    assert vertex_data(base + east, axes) == {}
+
+    shifted_east = quadrilateral([(28, 10), (60, 10), (60, 50), (32, 50)])
+    residual = vertex_data(base + shifted_east, axes)
+    overlap = list(map(v, [(28, 10), (30, 10), (30, 30)]))
+    gap = list(map(v, [(30, 30), (32, 50), (30, 50)]))
+    assert residual and residual == vertex_data([(1, overlap), (-1, gap)], axes)
+    for a, b, c in [overlap, gap]:
+        assert abs(sp.Matrix.hstack(b - a, c - a).det()) / 2 == 20
+
+
 def check_jumps():
     f0, f1, h0, h1 = sp.symbols("f0 f1 h0 h1")
     change = (f1 + f0) * (h1 - h0) / 2 + (h1 + h0) * (f1 - f0) / 2
@@ -80,5 +104,6 @@ def check_jumps():
 if __name__ == "__main__":
     check_triangles()
     check_grid()
+    check_parcel_coverage()
     check_jumps()
-    print("Проверены амплитуды треугольников, произведение на сетке и правило для скачков.")
+    print("Проверены амплитуды треугольников, разбиение посёлка, произведение на сетке и правило для скачков.")
