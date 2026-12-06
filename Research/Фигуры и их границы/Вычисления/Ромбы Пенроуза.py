@@ -115,5 +115,5 @@ def draw(fields, destination):
 
 if __name__ == "__main__":
     amplitudes = check_amplitudes()
-    figure_path = Path(__file__).resolve().parents[1] / "Рисунки" / "Ромбы Пенроуза.png"
+    figure_path = Path(__file__).resolve().parents[3] / "content" / "ru" / "Фигуры и их границы" / "Рисунки" / "Ромбы Пенроуза.png"
     draw(amplitudes, figure_path)

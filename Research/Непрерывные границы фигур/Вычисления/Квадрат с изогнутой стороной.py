@@ -83,5 +83,5 @@ def draw(destination):
 if __name__ == "__main__":
     for amplitude in (-0.8, 0, 0.25, 0.75):
         check(amplitude)
-    image = Path(__file__).resolve().parents[1] / "Рисунки" / "Квадрат с изогнутой стороной.png"
+    image = Path(__file__).resolve().parents[3] / "content" / "ru" / "Непрерывные границы фигур" / "Рисунки" / "Квадрат с изогнутой стороной.png"
     draw(image)

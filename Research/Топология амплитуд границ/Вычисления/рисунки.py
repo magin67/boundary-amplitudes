@@ -9,7 +9,7 @@ import numpy as np
 from раскраски import certificates
 from поверхности import cube
 
-OUT = Path(__file__).resolve().parents[1] / "Рисунки"
+OUT = Path(__file__).resolve().parents[3] / "content" / "ru" / "Топология амплитуд границ" / "Рисунки"
 INK, FILL = "#263b49", "#b5dfe0"
 PALETTE = ("#007a89", "#c45918", "#7952a0", "#424d59")
 STYLES = ("-", "--", "-.", ":")
