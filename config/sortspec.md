@@ -10,10 +10,7 @@ sorting-spec: |-
   /folders
     < a-z
 
-  target-folder: content/ru/Фигуры и их границы
-  target-folder: content/ru/Непрерывные границы фигур
-  target-folder: content/ru/Топология амплитуд границ
-  target-folder: content/ru/Операции над фигурами
+  target-folder: content/ru/...
   /:files
     < a-z by-metadata: order
   /folders
