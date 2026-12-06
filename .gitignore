@@ -7,6 +7,8 @@
 !/.obsidian/plugins/obsidian-git/
 !/.obsidian/plugins/custom-sort/
 /.obsidian/plugins/*/*
+!/.obsidian/plugins/*/LICENSE
+!/.obsidian/plugins/custom-sort/LICENSE.md
 !/.obsidian/plugins/*/manifest.json
 !/.obsidian/plugins/*/main.js
 !/.obsidian/plugins/*/styles.css
