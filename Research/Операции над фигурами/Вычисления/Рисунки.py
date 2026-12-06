@@ -497,6 +497,61 @@ def local_euler():
     save(fig, "Вклады узла в характеристику Эйлера")
 
 
+def critical_sections():
+    from itertools import combinations
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    fig = plt.figure(figsize=(10.5, 5.1), layout="constrained")
+    grid = fig.add_gridspec(2, 3, height_ratios=(2.7, 1))
+    base = [(0, 0, 0), (2, 0, 0), (0, 2, 0)]
+    for col, name in enumerate(["Общая вершина", "Общее ребро", "Общая грань"]):
+        common = base[: col + 1]
+        lower = np.array(
+            common + [(0, 0, -1)] + [(x, y, -1) for x, y, z in base[col + 1 :]]
+        )
+        upper = lower * np.array([1, 1, -1])
+        ax = fig.add_subplot(grid[0, col], projection="3d")
+        for tetra, shade in [(lower, BLUE), (upper, GREEN)]:
+            triangles = [tetra[list(ids)] for ids in combinations(range(4), 3)]
+            ax.add_collection3d(
+                Poly3DCollection(
+                    triangles,
+                    facecolor=shade,
+                    edgecolor=shade,
+                    linewidth=0.95,
+                    alpha=0.12,
+                )
+            )
+        if col == 0:
+            ax.scatter([0], [0], [0], color=RED, s=42)
+        elif col == 1:
+            ax.plot([0, 2], [0, 0], [0, 0], color=RED, lw=3)
+        else:
+            ax.add_collection3d(
+                Poly3DCollection([common], facecolor=GOLD, edgecolor=RED, alpha=0.78)
+            )
+        ax.set(xlim=(-0.2, 2.1), ylim=(-0.2, 2.1), zlim=(-1, 1), title=name)
+        ax.view_init(elev=15, azim=-65)
+        ax.set_box_aspect((1, 1, 1))
+        ax.set_axis_off()
+        layer = fig.add_subplot(grid[1, col])
+        if col == 0:
+            layer.plot(0, 0, "o", color=RED, ms=8)
+        elif col == 1:
+            layer.plot([0, 2], [0, 0], "o-", color=RED, lw=2)
+        else:
+            shape(layer, [(0, 0), (2, 0), (0, 2)], GOLD, RED)
+        layer.set(xlim=(-0.25, 2.25), ylim=(-0.3, 2.25), aspect="equal")
+        layer.axis("off")
+        layer.set_title(
+            ["Точка", "Отрезок", "Треугольник"][col] + "   ·   χ = 1", fontsize=11
+        )
+    fig.suptitle(
+        "Два тетраэдра и их замкнутый срез при z = 0", fontsize=15, weight="bold"
+    )
+    save(fig, "Критический срез тетраэдров")
+
+
 if __name__ == "__main__":
     rectangles()
     sections()
@@ -513,3 +568,4 @@ if __name__ == "__main__":
     wedge_triangle()
     leibniz()
     local_euler()
+    critical_sections()

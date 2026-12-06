@@ -198,6 +198,67 @@ def topology():
     )
 
 
+def critical_tetrahedra():
+    """Сверяем слои по открытым симплексам с включением-исключением для замкнутых тел."""
+    base = [(0, 0, 0), (2, 0, 0), (0, 2, 0)]
+    below = [(0, 0, -1), (2, 0, -1), (0, 2, -1)]
+    for common_size, shift in [(1, 0), (2, 0), (3, 0), (1, 4)]:
+        common = base[:common_size]
+        # Оставшиеся точки лежат на z=-1, их проекции дополняют общую грань.
+        lower = common + [below[0]] + below[common_size:]
+        upper = [(x + shift, y, -z) for x, y, z in lower]
+        shared = set(lower) & set(upper)
+        faces = {
+            frozenset(face)
+            for tetra in [lower, upper]
+            for size in range(1, 5)
+            for face in combinations(tetra, size)
+        }
+        body_chi = sum((-1) ** (len(face) - 1) for face in faces)
+        assert body_chi == 2 - int(bool(shared))
+
+        for vertical in [(0, 0, 1), (0, 1, 1), (1, 3, 9)]:
+
+            def level(p):
+                return sum(x * w for x, w in zip(p, vertical))
+
+            def spans(points, s):
+                heights = [level(p) for p in points]
+                return bool(heights) and min(heights) <= s <= max(heights)
+
+            def sliced(s):
+                value = 0
+                for face in faces:
+                    heights = [level(p) for p in face]
+                    lo, hi = min(heights), max(heights)
+                    if lo == hi == s:
+                        value += (-1) ** (len(face) - 1)
+                    elif lo < s < hi:
+                        value += (-1) ** (len(face) - 2)
+                # Пересечение слоя с каждым замкнутым симплексом выпукло.
+                oracle = (
+                    int(spans(lower, s)) + int(spans(upper, s)) - int(spans(shared, s))
+                )
+                assert value == oracle
+                return value
+
+            levels = sorted({level(p) for p in lower + upper})
+            mids = [Q(a + b, 2) for a, b in zip(levels, levels[1:])]
+            assert sum(map(sliced, levels)) - sum(map(sliced, mids)) == body_chi
+            if vertical == (0, 0, 1):
+                assert sliced(0) == (2 if shift else 1)
+                # Обе точки, либо их общая точка/ребро имеют нулевую площадь.
+                if common_size < 3:
+                    assert not any(
+                        len(face) >= 3 and all(level(p) == 0 for p in face)
+                        for face in faces
+                    )
+    print(
+        "Тетраэдры с общей точкой, ребром, гранью и с разнесёнными вершинами, три направления среза: OK."
+    )
+
+
 if __name__ == "__main__":
     grid()
     topology()
+    critical_tetrahedra()
