@@ -37,31 +37,46 @@ def same(first, second):
     )
 
 
-def horizontal(data, points, s, cut=False):
-    """Факторизуем по gamma над полем рациональных функций от alpha,beta."""
+def pole_directions(value, xi):
+    """Направления из сокращённой дроби. Локальная конусная допустимость предполагается."""
+    denominator = sp.cancel(value).as_numer_denom()[1]
+    for factor, multiplicity in sp.factor_list(denominator, *xi)[1]:
+        linear = sp.Poly(factor, *xi)
+        if multiplicity != 1 or linear.total_degree() != 1 or linear.TC() != 0:
+            raise ValueError(
+                f"Ожидался простой однородный линейный множитель: {factor}^{multiplicity}"
+            )
+        vector = tuple(linear.coeff_monomial(x) for x in xi)
+        scale = next(v for v in vector if v)
+        yield tuple(v / scale for v in vector)
+
+
+def horizontal(data, points=None, s=None, cut=False, *, xi=XI):
+    """Разложение по последнему параметру. Горизонтальные рёбра остаются в остатках."""
+    # В первой редакции между данными и уровнем передавался список вершин.
+    if s is None:
+        s = points
     result = defaultdict(int)
+    gamma = xi[-1]
     for p, val in data.items():
-        if p[2] > s or (cut and p[2] == s):
+        if p[-1] > s or (cut and p[-1] == s):
             continue
-        slopes = {
-            tuple(sp.Rational(q[j] - p[j], q[2] - p[2]) for j in (0, 1))
-            for q in points
-            if q[2] != p[2]
-        }
         rebuilt = 0
-        for k in slopes:
-            den = c + dot(k, (a, b))
-            residue = sp.cancel(den * val).subs(c, -dot(k, (a, b)))
-            residue = sp.cancel(residue)
-            if not residue:
+        for u in pole_directions(val, xi):
+            if not u[-1]:
                 continue
+            k = tuple(v / u[-1] for v in u[:-1])
+            tangent = dot(k, xi[:-1])
+            den = gamma + tangent
+            residue = sp.cancel((den * val)).subs(gamma, -tangent)
+            residue = sp.cancel(residue)
             rebuilt += residue / den
-            xy = tuple(p[j] + k[j] * (s - p[2]) for j in (0, 1))
+            address = tuple(x + v * (s - p[-1]) for x, v in zip(p[:-1], k))
             if cut:
                 result[p] += residue / den
-                result[(*xy, s)] -= residue / den
+                result[(*address, s)] -= residue / den
             else:
-                result[xy] += residue
+                result[address] += residue
         assert sp.cancel(rebuilt - val) == 0
     return clean(result)
 
@@ -94,22 +109,16 @@ def simplex_section(points, s):
     return polygon_amplitudes(result) if len(result) >= 3 else {}
 
 
-def line_balance(data, points):
-    """Остатки с нормировкой по первой ненулевой координате, включая горизонтали."""
+def line_balance(data, points=None, *, xi=XI):
+    """Ненулевые суммы остатков по аффинным прямым для локально допустимых данных."""
+    # points сохраняет прежний интерфейс. Все направления извлекаются из дробей.
     groups = defaultdict(int)
     for p, w in data.items():
-        directions = set()
-        for q in points:
-            if q == p:
-                continue
-            v = delta(q, p)
-            j = next(i for i in range(3) if v[i])
-            u = tuple(v / v[j])
-            directions.add((j, u))
-        for j, u in directions:
-            den = dot(XI, u)
-            residue = sp.cancel(den * w).subs(XI[j], XI[j] - den)
-            base = tuple(p[i] - p[j] * u[i] for i in range(3))
+        for u in pole_directions(w, xi):
+            j = next(i for i, v in enumerate(u) if v)
+            den = dot(xi, u)
+            residue = sp.cancel(den * w).subs(xi[j], xi[j] - den)
+            base = tuple(x - p[j] * v for x, v in zip(p, u))
             groups[u, base] += residue
     return clean(groups)
 
@@ -117,11 +126,11 @@ def line_balance(data, points):
 def verify():
     data = simplex(TETRA, XI)
     cube = {p: (-1) ** sum(p) / (a * b * c) for p in product((0, 1), repeat=3)}
-    for poly, amps in [(TETRA, data), (tuple(cube), cube)]:
-        assert not line_balance(amps, poly)
+    for amps in [data, cube]:
+        assert not line_balance(amps)
         damaged = dict(amps)
         del damaged[ZERO]
-        assert line_balance(damaged, poly)
+        assert line_balance(damaged)
     assert sp.limit(c * data[ZERO], c, sp.oo) == 1 / (a * b)
     bottom = simplex([(0, 0), (1, 0), (0, 1)], (a, b))
     same(
@@ -129,27 +138,27 @@ def verify():
     )
     s = sp.Rational(2, 5)
     same(
-        horizontal(cube, list(cube), s),
+        horizontal(cube, s),
         {p[:2]: w * c for p, w in cube.items() if p[2] == 0},
     )
-    same(horizontal(cube, list(cube), 1), {})
+    same(horizontal(cube, 1), {})
     small_cube = {
         p: (-1) ** sum(int(x != 0) for x in p) / (a * b * c)
         for p in product((0, 1), (0, 1), (0, s))
     }
-    same(horizontal(cube, list(cube), s, True), small_cube)
+    same(horizontal(cube, s=s, cut=True), small_cube)
     for points in [TETRA, ((1, -1, 0), (4, 1, 1), (0, 3, 3), (-1, 1, 5))]:
         original = simplex(points, XI)
         levels = sorted({p[2] for p in points})
         for lo, hi in zip(levels, levels[1:]):
             middle = sp.Rational(lo + hi, 2)
-            same(horizontal(original, points, middle), simplex_section(points, middle))
+            same(horizontal(original, middle), simplex_section(points, middle))
     cap = [(0, 0, s), (1 - s, 0, s), (0, 1 - s, s), (0, 0, 1)]
     removed = simplex(cap, XI)
     truncated = {
         p: data.get(p, 0) - removed.get(p, 0) for p in data.keys() | removed.keys()
     }
-    same(horizontal(data, TETRA, s, True), truncated)
+    same(horizontal(data, s=s, cut=True), truncated)
 
     # Тот же усечённый тетраэдр через Лейбница. w=e_z убирает вертикальные грани.
     # Направленный поток через наклонную грань равен минус мере её xy-проекции.
