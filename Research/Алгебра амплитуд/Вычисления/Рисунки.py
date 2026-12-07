@@ -43,7 +43,7 @@ def directions():
     ax.set(xlabel="x", ylabel="y", zlabel="z", xlim=(0, 1.55), ylim=(0, 1),
            zlim=(0, 1), title="Сечение плоскостью  x + y + z = 1")
     ax.set_box_aspect((1.55, 1, 1))
-    ax.view_init(elev=20, azim=-62)
+    ax.view_init(elev=20, azim=-17)
     fig.savefig(OUT / "Нормировка направления.png", dpi=165)
     plt.close(fig)
 
@@ -75,7 +75,41 @@ def broken_line():
     plt.close(fig)
 
 
+def branching_square():
+    points = np.array([(0, 0), (2, 2), (0, 2), (2, 0)])
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.8), layout="constrained")
+    descriptions = ["Исходная линия", "Удвоены bc и ca", "Добавлено ba"]
+    for panel, ax in enumerate(axes):
+        if panel:
+            ax.fill(*points[[0, 3, 1, 2]].T, color="#e1eff0")
+            if panel == 1:
+                ax.fill(*points[[0, 1, 2]].T, color="#96c9be")
+        for i, j in [(1, 2), (2, 0), (0, 3), (3, 1), (0, 1)]:
+            if panel == 2 and (i, j) == (0, 1):
+                continue
+            start, end = points[i], points[j]
+            width = 3.6 if panel == 1 and (i, j) in [(1, 2), (2, 0)] else 1.7
+            color = RED if (i, j) == (0, 1) else BLUE
+            ax.plot(*np.array([start, end]).T, color=color, lw=width)
+            ax.annotate("", xy=.4*start + .6*end, xytext=.6*start + .4*end,
+                        arrowprops=dict(arrowstyle="-|>", color=color, lw=width))
+        for label, point in zip("abcd", points):
+            shift = 7 if point[1] else -14
+            ax.annotate(label, point, textcoords="offset points", xytext=(-3, shift))
+        if panel == 1:
+            ax.text(.52, 1.42, "2", fontsize=18)
+            ax.text(1.42, .52, "1", fontsize=18)
+        if panel == 2:
+            ax.text(.95, .95, "1", fontsize=18)
+        ax.set(aspect="equal", xlim=(-.2, 2.2), ylim=(-.22, 2.25),
+               title=descriptions[panel])
+        ax.axis("off")
+    fig.savefig(OUT / "Квадрат с диагональю.png", dpi=160)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     directions()
     broken_line()
+    branching_square()

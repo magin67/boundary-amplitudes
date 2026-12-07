@@ -7,6 +7,7 @@ sorting-spec: |-
   /folders Непрерывные границы фигур
   /folders Топология амплитуд границ
   /folders Операции над фигурами
+  /folders Алгебра амплитуд
   /folders
     < a-z
 
