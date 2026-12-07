@@ -3,6 +3,7 @@ sorting-spec: |-
   target-folder: content/ru
   /:files
     < a-z by-metadata: order
+  /folders Интервалы и их границы
   /folders Фигуры и их границы
   /folders Непрерывные границы фигур
   /folders Топология амплитуд границ
