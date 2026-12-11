@@ -1,10 +1,11 @@
 """Независимые проверки тетраэдров, пустоты, формулы Стокса и критерия Радо."""
 from itertools import combinations, product
+from math import prod
 from random import Random
 
 from sympy import Matrix, SparseMatrix, diag, eye, zeros
 
-from поверхности import columns, ordinary, rank
+from поверхности import columns, cube, ordinary, rank
 from раскраски import forest_packing
 
 
@@ -119,6 +120,29 @@ def stokes(n):
         checked += 1
 
 
+def cube_normalizations():
+    """Сеточный скачок, коэффициент интеграла и цепочка Стокса в восьми вершинах."""
+    surface = cube()
+    flag = Matrix([[1, 2, 3], [1, 1, 1], [0, 0, -1]])
+    assert flag.det() == 1
+    scale = flag[0, :]
+    edge_weights = [flag[1, axis] / scale[axis] for axis in surface.colors]
+    face_weights = []
+    for face in surface.faces:
+        points = [Matrix(vertex) for vertex, _ in face]
+        basis = Matrix.hstack(points[1] - points[0], points[-1] - points[0])
+        numerator = (flag[1:, :] * basis).det()
+        denominator = (flag[:2, :] * basis).det()
+        face_weights.append(numerator / denominator)
+    # Грани в cube() уже ориентированы наружу, их веса в границе куба равны +1.
+    chain = surface.d1 * diag(*edge_weights) * surface.d2 * Matrix(face_weights)
+    for vertex, chain_value in zip(surface.vertices, chain):
+        grid_jump = (-1)**sum(vertex)
+        volume_value = prod((1 / s, -1 / s)[end] for s, end in zip(scale, vertex))
+        assert prod(scale) * volume_value == grid_jump
+        assert chain_value == -volume_value
+
+
 def mixed_cube(m, n, p):
     """Матрица смешанной разности из восьми вкладов каждой ячейки тора."""
     sites = list(product(range(m), range(n), range(p)))
@@ -171,6 +195,7 @@ if __name__ == "__main__":
         if m == n == 1:
             rado_small(d, u, 1)
             rado_small(d, u, t)
+    cube_normalizations()
     mixed_cube(3, 4, 5)
     triangle = ordinary([[0, 1, 2], [0, 2, 3]])
     rado_small(triangle.d1, triangle.d2, 2)
