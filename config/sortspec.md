@@ -9,6 +9,7 @@ sorting-spec: |-
   /folders Топология амплитуд границ
   /folders Операции над фигурами
   /folders Алгебра амплитуд
+  /folders Амплитудный учёт
   /folders
     < a-z
 
